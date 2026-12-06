@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/official-knightly/MrCoder",
-  "author": "MrCoder",
+  "author": { "name": "MrCoder", "email": "akatsuki.x.pain12@gmail.com" },
   "scripts": {
     "typecheck": "bun check --no-script -b",
     "typecheck:tsc": "tsc -b",

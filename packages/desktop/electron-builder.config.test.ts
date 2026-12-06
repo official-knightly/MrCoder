@@ -48,7 +48,7 @@ function trimFilter(dir: string, config: Configuration) {
   ]).createFilter()
 }
 
-test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) => {
+test.each(channels)("channel identity for $channel", ({ channel, appId, tag }) => {
   const config = load(channel)
   expect(config.appId).toBe(appId)
   // Every published channel updates from its own feed on the update service.
