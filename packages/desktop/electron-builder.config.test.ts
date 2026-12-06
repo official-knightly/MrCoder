@@ -143,6 +143,11 @@ test("shared packaging defaults", async () => {
   expect(config.files).toContain("!resources/mrcoder-cli*")
   expect(config.extraResources).toEqual([
     { from: "resources/", to: "", filter: ["mrcoder-cli", "mrcoder-cli.exe", "mrcoder-cli.version"] },
+    {
+      from: "resources/node_modules/@node-llama-cpp/",
+      to: "node_modules/@node-llama-cpp/",
+      filter: ["**/*"],
+    },
   ])
 })
 

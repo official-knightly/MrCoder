@@ -110,7 +110,14 @@ const getBase = (appId: string): Configuration => {
       {
         from: "resources/",
         to: "",
-        filter: ["mrcoder-cli", "mrcoder-cli.exe", "mrcoder-cli.version", "node_modules/**/*"],
+        filter: ["mrcoder-cli", "mrcoder-cli.exe", "mrcoder-cli.version"],
+      },
+      // Keep Gemma's llama.cpp native runtime outside app.asar so node-llama-cpp can load it.
+      // A separate mapping avoids electron-builder's generic resources filter dropping nested node_modules.
+      {
+        from: "resources/node_modules/@node-llama-cpp/",
+        to: "node_modules/@node-llama-cpp/",
+        filter: ["**/*"],
       },
     ],
     // Electron stores cookies in plain text by default. The browser pane keeps sign-ins, so encrypt them with the OS
