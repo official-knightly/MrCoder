@@ -23,7 +23,7 @@ const local = createLocalProviderPlugin({
   providerID: "mrcoder-gemma",
   name: "MrCoder Gemma",
   origin: ORIGIN,
-  discover: (client) => client.getJson("/v1/models", ModelList),
+  discover: (client) => client.getJson("/v1/models", ModelList).pipe(Effect.map((response) => response.data)),
   model: (item) => ({
     id: item.id,
     name: MODEL.name,
