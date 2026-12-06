@@ -51,6 +51,9 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Install Gemma local inference runtime
+        run: bun install --cwd packages/core --no-save node-llama-cpp@3.22.4 @huggingface/hub@2.18.1
+
       - name: Build MrCoder CLI from this branch (includes Gemma local provider)
         run: bun run --cwd packages/cli script/build.ts
         env:

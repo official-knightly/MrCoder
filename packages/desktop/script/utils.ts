@@ -1,6 +1,7 @@
 import { chmod, copyFile, cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { basename, dirname, join } from "node:path"
+import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
 import { Option, Schema } from "effect"
 
@@ -114,15 +115,43 @@ async function copyCliToResources(pkg: string, dest: string) {
   await copyFile(join(pkg, "bin", cli.os === "win32" ? "opencode.exe" : "opencode"), dest)
   await prepareCli(dest)
 
-  const rootModules = join(dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@node-llama-cpp")
-  const available = await readdir(rootModules).catch(() => [])
   const base = cli.os === "linux"
     ? `linux-${cli.cpu}`
     : cli.os === "darwin"
       ? cli.cpu === "arm64" ? "mac-arm64-metal" : "mac-x64"
       : `win-${cli.cpu}`
-  const nativePackages = available.filter((name) => name === base || name.startsWith(`${base}-`))
-  if (!nativePackages.includes(base)) throw new Error(`Missing node-llama-cpp native runtime: @node-llama-cpp/${base}`)
+
+  // Bun's isolated workspace linker stores node-llama-cpp and its optional native
+  // packages inside node_modules/.bun/<package>/node_modules. Do not assume the
+  // native packages are hoisted into the repository's top-level node_modules.
+  const corePackage = join(dirname(fileURLToPath(import.meta.url)), "../../core/package.json")
+  const coreRequire = createRequire(corePackage)
+  const llamaEntry = coreRequire.resolve("node-llama-cpp")
+  const searchRoots: string[] = []
+  let current = dirname(llamaEntry)
+  while (current !== dirname(current)) {
+    if (basename(current) === "node-llama-cpp") searchRoots.push(join(dirname(current), "@node-llama-cpp"))
+    current = dirname(current)
+  }
+  searchRoots.push(join(dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@node-llama-cpp"))
+
+  let rootModules = ""
+  let nativePackages: string[] = []
+  for (const candidate of [...new Set(searchRoots)]) {
+    const available = await readdir(candidate).catch(() => [])
+    const matching = available.filter((name) => name === base || name.startsWith(`${base}-`))
+    if (!matching.includes(base)) continue
+    rootModules = candidate
+    nativePackages = matching
+    break
+  }
+
+  if (!rootModules) {
+    throw new Error(
+      `Missing node-llama-cpp native runtime @node-llama-cpp/${base}; resolved node-llama-cpp at ${llamaEntry}; searched ${searchRoots.join(", ")}`,
+    )
+  }
+
   const nativeDestination = join(dirname(dest), "node_modules", "@node-llama-cpp")
   await mkdir(nativeDestination, { recursive: true })
   await Promise.all(nativePackages.map((name) =>
