@@ -24,6 +24,16 @@ export namespace NativeArch {
     )
   }
 
+  /** Verify the executable image itself. Bun-compiled executables may carry platform-specific native
+   * runtime payloads as embedded data; those are checked separately in the packaged resources directory. */
+  export async function verifyExecutable(file: string, arch: "x64" | "arm64") {
+    const found = images(await readFile(file))
+    const executable = found.find((image) => image.offset === 0)
+    if (!executable) throw new Error(`${file} is not a native executable`)
+    if (executable.arches.includes(arch)) return
+    throw new Error(`${file} must be a ${arch} executable, but is ${executable.format} ${executable.arches.join("+")}`)
+  }
+
   /**
    * Fails unless `file` is a native image for `arch` and every image embedded in it targets `arch` too. A
    * wrong-architecture library loads only on the machine that needs it, so it ships unnoticed: 2.0.27's ARM64

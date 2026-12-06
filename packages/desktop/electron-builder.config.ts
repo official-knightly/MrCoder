@@ -144,7 +144,7 @@ const getBase = (appId: string): Configuration => {
       const file = await stat(cli)
 
       if (!file.isFile() || file.size === 0) throw new Error(`Bundled CLI must be a non-empty file: ${cli}`)
-      await NativeArch.verify(cli, arch)
+      await NativeArch.verifyExecutable(cli, arch)
       const version = path.join(path.dirname(cli), "mrcoder-cli.version")
 
       if ((await stat(version)).size === 0) throw new Error(`Bundled CLI version must be a non-empty file: ${version}`)
@@ -157,6 +157,11 @@ const getBase = (appId: string): Configuration => {
       const nativeRuntime = path.join(resources, "node_modules", "@node-llama-cpp", nativePackage)
       if (!(await stat(nativeRuntime).catch(() => undefined))?.isDirectory())
         throw new Error(`Bundled Gemma native runtime is missing: ${nativeRuntime}`)
+      const runtimeFiles = await readdir(nativeRuntime, { recursive: true, withFileTypes: true })
+      await Promise.all(runtimeFiles.filter((entry) => entry.isFile()).map(async (entry) => {
+        const file = path.join(entry.parentPath, entry.name)
+        if (await NativeArch.isNative(file)) await NativeArch.verify(file, arch)
+      }))
 
       // With an Icon Composer mac.icon, electron-builder bundles the ICNS that actool generates as the pre-macOS 26
       // fallback. That one tops out at 256px and draws a light ring around the squircle, so ship ours instead.
